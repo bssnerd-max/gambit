@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gambit chess club</title>
+<meta name="description" content="Play chess with a friend online: create a game, send the code or link, and play live. No sign-in. Or play the built-in computer at three levels, or pass and play on one device.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;800&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+  --ground:light-dark(#2347d6,#0a113a);
+  --ground2:light-dark(#1a37b4,#060b28);
+  --card:light-dark(#ffffff,#111a4c);
+  --ink:light-dark(#0e1333,#eef1ff);
+  --muted:light-dark(#596185,#a9b2dd);
+  --line:light-dark(#e3e6f2,#243070);
+  --chip:light-dark(#eef1fa,#1a2460);
+  --sql:light-dark(#eef1fb,#d5dcf4);
+  --sqd:light-dark(#7d95e6,#5b72cc);
+  --acc:#ff6a3d;
+  --bez:#0a1240;
+}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{min-height:100%;background:var(--ground)}
+body{margin:0;min-height:100vh;color:#fff;font:16px/1.5 Manrope,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip;
+  background:radial-gradient(1100px 640px at 18% -8%,rgba(255,255,255,.17),transparent 62%) no-repeat}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+
+.deco{position:fixed;right:-6vw;bottom:-8vh;width:min(62vw,720px);height:auto;opacity:.09;pointer-events:none;z-index:0}
+.deco path{fill:#fff}
+
+.top{position:relative;z-index:2;display:flex;align-items:center;gap:12px;padding:14px max(16px,3vw) 6px;max-width:1240px;margin:0 auto}
+.brand{display:flex;align-items:center;gap:10px;font:800 26px/1 Unbounded,system-ui,sans-serif;letter-spacing:-.01em;color:#fff;text-decoration:none}
+.brand svg{width:38px;height:38px}
+.spacer{flex:1}
+.icon{width:44px;height:44px;border-radius:12px;border:0;background:rgba(255,255,255,.12);display:grid;place-items:center}
+.icon svg{width:22px;height:22px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.icon:hover{background:rgba(255,255,255,.2)}
+
+main{position:relative;z-index:1;display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,390px);gap:clamp(18px,3vw,40px);max-width:1240px;margin:0 auto;padding:8px max(16px,3vw) 40px;align-items:start}
+.stage{width:min(100%,760px,max(320px,calc(100dvh - 250px)));justify-self:center;display:grid;gap:10px}
+@media(max-width:880px){main{grid-template-columns:minmax(0,1fr)}.stage{width:min(100%,640px)}}
+
+.pbar{display:flex;align-items:center;gap:10px;min-height:48px}
+.av{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;background:rgba(255,255,255,.14);flex:none;position:relative}
+.av svg{width:34px;height:34px}
+.av .dotl{position:absolute;right:-3px;bottom:-3px;width:13px;height:13px;border-radius:50%;border:2px solid var(--ground);background:#8a93b8}
+.av .dotl.on{background:#3ddc84}
+.who{display:grid;line-height:1.2;flex:1}
+.who b{font-weight:800;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.who small{font-size:13px;opacity:.8}
+.caps{display:flex;align-items:center;flex-wrap:wrap;justify-content:flex-end;gap:0;max-width:55%}
+.caps svg{width:22px;height:22px;margin-left:-6px}
+.caps em{font-style:normal;font-weight:800;font-size:13px;margin-left:6px}
+.pbar.turn .av{background:var(--acc);box-shadow:0 0 0 3px rgba(255,106,61,.35)}
+
+.board{position:relative;aspect-ratio:1;border-radius:16px;padding:clamp(6px,1.4vw,12px);
+  background:linear-gradient(160deg,#1c2a7a,var(--bez) 70%);box-shadow:0 28px 60px rgba(0,4,40,.5),inset 0 1px 0 rgba(255,255,255,.18)}
+.grid{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));grid-template-rows:repeat(8,minmax(0,1fr));width:100%;height:100%;touch-action:none;user-select:none;-webkit-user-select:none}
+.sq{position:relative}
+.sq.l{background:var(--sql)}.sq.d{background:var(--sqd)}
+.sq:nth-child(1){border-top-left-radius:6px}.sq:nth-child(8){border-top-right-radius:6px}
+.sq:nth-child(57){border-bottom-left-radius:6px}.sq:nth-child(64){border-bottom-right-radius:6px}
+.sq.last::after,.sq.sel::after,.sq.hint::after{content:"";position:absolute;inset:0;background:rgba(255,106,61,.36);border-radius:inherit}
+.sq.d.last::after{background:rgba(255,106,61,.58)}
+.sq.sel::after{background:rgba(255,106,61,.62)}
+.sq.hint::after{background:rgba(61,220,132,.5)}
+.sq.chk::before{content:"";position:absolute;inset:0;background:radial-gradient(circle,rgba(255,45,45,.95),rgba(255,45,45,.55) 40%,transparent 72%)}
+.sq.mv{cursor:grab}
+.sq.tg{cursor:pointer}
+.sq.over{box-shadow:inset 0 0 0 4px rgba(255,255,255,.9)}
+.dot{position:absolute;left:50%;top:50%;width:30%;height:30%;margin:-15% 0 0 -15%;border-radius:50%;background:rgba(10,18,64,.3);z-index:3;pointer-events:none}
+.ring{position:absolute;inset:3%;border-radius:50%;border:max(4px,.7vmin) solid rgba(10,18,64,.3);z-index:3;pointer-events:none}
+.pc{position:absolute;inset:0;width:100%;height:100%;z-index:2;pointer-events:none;will-change:transform}
+.pc .sh{fill:rgba(5,10,40,.22)}
+.pw .b{fill:url(#gw);stroke:#141833;stroke-width:3;stroke-linejoin:round}
+.pb .b{fill:url(#gb);stroke:#04050c;stroke-width:3;stroke-linejoin:round}
+.pw .ln{fill:none;stroke:#141833;stroke-width:2.6;stroke-linecap:round}
+.pb .ln{fill:none;stroke:#c3cbef;stroke-width:2.6;stroke-linecap:round}
+.pw .dt{fill:#141833}.pb .dt{fill:#c3cbef}
+.cf,.cr{position:absolute;font:800 clamp(9px,1.3vw,12px)/1 Manrope,sans-serif;pointer-events:none;z-index:1}
+.cf{right:4px;bottom:3px}.cr{left:4px;top:4px}
+.sq.l .cf,.sq.l .cr{color:#5b72cc}.sq.d .cf,.sq.d .cr{color:#eef1fb}
+
+.over-card{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:20;width:min(86%,340px);background:var(--card);color:var(--ink);border-radius:18px;padding:22px;text-align:center;box-shadow:0 30px 80px rgba(0,0,30,.55)}
+.over-card h2{margin:0 0 4px;font:800 26px/1.1 Unbounded,sans-serif}
+.over-card p{margin:0 0 16px;color:var(--muted)}
+.over-card .row{justify-content:center}
+.promo{position:absolute;inset:0;z-index:21;display:grid;place-items:center;background:rgba(5,10,40,.45);border-radius:16px}
+.promo div{display:flex;gap:8px;background:var(--card);padding:12px;border-radius:16px;box-shadow:0 20px 60px rgba(0,0,30,.5)}
+.promo button{width:clamp(56px,11vw,84px);height:clamp(56px,11vw,84px);border-radius:12px;border:0;background:var(--chip);padding:4px}
+.promo button:hover{background:var(--acc)}
+.promo svg{width:100%;height:100%}
+
+.status{display:flex;align-items:center;gap:10px;font-weight:700;min-height:28px;font-size:15px}
+.status .pill{background:rgba(255,255,255,.14);border-radius:99px;padding:3px 12px}
+.status .pill.hot{background:var(--acc);color:#1b0a04}
+
+.panel{background:var(--card);color:var(--ink);border-radius:20px;padding:18px;box-shadow:0 24px 60px rgba(0,4,40,.35);display:grid;gap:16px}
+.tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:var(--chip);border-radius:14px;padding:4px;gap:4px}
+.tabs button{border:0;background:none;border-radius:10px;min-height:42px;font-weight:700;font-size:clamp(13px,3.4vw,14px);white-space:nowrap;padding:0 4px;color:var(--muted)}
+.tabs button[aria-selected=true]{background:var(--card);color:var(--ink);box-shadow:0 2px 8px rgba(10,20,80,.12)}
+.panel h2{margin:0;font:800 21px/1.15 Unbounded,sans-serif;letter-spacing:-.01em}
+.panel h3{margin:0 0 6px;font-size:13px;font-weight:800;color:var(--muted)}
+.panel p{margin:0}
+.note{color:var(--muted);font-size:14px}
+.note.warn{color:light-dark(#b2361a,#ff9b7d)}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px}
+.seg button{min-height:44px;border-radius:12px;border:2px solid var(--line);background:none;font-weight:700;font-size:14px}
+.seg button[aria-pressed=true]{border-color:var(--ink);background:var(--chip)}
+.btn{min-height:46px;border-radius:12px;border:0;padding:0 16px;font-weight:800;font-size:15px;background:var(--chip);color:var(--ink)}
+.btn:hover{filter:brightness(.96)}
+.btn.primary{background:var(--acc);color:#1b0a04}
+.btn.ghost{background:none;border:2px solid var(--line)}
+.btn:disabled{opacity:.45;cursor:default}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.row>.btn{flex:1 1 auto}
+.stack{display:grid;gap:10px}
+form.join{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+form.join input{min-height:46px;border-radius:12px;border:2px solid var(--line);background:none;padding:0 14px;font-size:16px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
+form.join input::placeholder{letter-spacing:0;text-transform:none;font-weight:600;color:var(--muted)}
+.field{display:grid;gap:4px}
+.field span{font-size:13px;font-weight:800;color:var(--muted)}
+.field input{min-height:46px;border-radius:12px;border:2px solid var(--line);background:none;padding:0 14px;font-size:16px;font-weight:700}
+.field input::placeholder{font-weight:600;color:var(--muted)}
+.list{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.list li{display:flex;align-items:center;gap:10px;padding:8px 8px 8px 12px;border-radius:12px;background:var(--chip)}
+.list li .t{flex:1;display:grid;line-height:1.25}
+.list li .t b{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.list li .t small{font-size:13px;color:var(--muted)}
+.list li .btn{min-height:40px;padding:0 14px;font-size:14px}
+.list li.empty{background:none;padding:4px 0;color:var(--muted);font-size:14px}
+.tag{font-size:12px;font-weight:800;border-radius:99px;padding:2px 8px;background:var(--acc);color:#1b0a04}
+.code{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.code b{font:800 26px/1 Unbounded,sans-serif;letter-spacing:.06em}
+.offer{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:var(--chip);border-radius:12px;padding:10px 12px;font-weight:700}
+.offer span{flex:1}
+
+.moves{display:grid;gap:8px;border-top:1px solid var(--line);padding-top:14px}
+.mhead{display:flex;align-items:center;gap:6px}
+.mhead h3{flex:1;margin:0}
+.nav{width:40px;height:40px;border-radius:10px;border:0;background:var(--chip);display:grid;place-items:center}
+.nav svg{width:18px;height:18px;fill:none;stroke:var(--ink);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.nav:disabled{opacity:.35}
+.mlist{position:relative;list-style:none;margin:0;padding:0;max-height:210px;overflow:auto;display:grid;grid-template-columns:auto minmax(0,1fr) minmax(0,1fr);align-content:start;column-gap:4px;font-variant-numeric:tabular-nums}
+.mlist li{display:contents}
+.mlist .n{color:var(--muted);font-size:14px;padding:6px 6px 6px 2px;text-align:right}
+.mlist button{border:0;background:none;text-align:left;padding:6px 8px;border-radius:8px;font-weight:700;font-size:15px}
+.mlist button:hover{background:var(--chip)}
+.mlist button.on{background:var(--acc);color:#1b0a04}
+.mlist li.empty{display:block;grid-column:1/-1;color:var(--muted);font-size:14px;padding:4px 2px}
+
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:50;background:#0e1333;color:#fff;padding:12px 18px;border-radius:12px;font-weight:700;box-shadow:0 14px 40px rgba(0,0,0,.35);max-width:calc(100% - 32px)}
+footer{position:relative;z-index:1;max-width:1240px;margin:0 auto;padding:0 max(16px,3vw) 28px;font-size:13px;opacity:.75}
+[hidden]{display:none!important}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <linearGradient id="gw" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#cfd5e8"/></linearGradient>
+  <linearGradient id="gb" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4c5378"/><stop offset="1" stop-color="#0f111d"/></linearGradient>
+</defs></svg>
+<svg class="deco" viewBox="0 0 100 100" aria-hidden="true"><path d="M33 76C33 66 38 60 46 54C40 56 31 60 25 59C19 58 15 52 19 46L33 29C37 24 41 20 45 18L48 9L55 18C68 22 77 35 77 52C77 62 73 70 71 76ZM22 88c0-8 5-12 12-12h32c7 0 12 4 12 12z"/></svg>
+
+<header class="top">
+  <span class="brand"><svg viewBox="0 0 100 100" aria-hidden="true"><path fill="#ff6a3d" stroke="#0a1240" stroke-width="4" stroke-linejoin="round" d="M33 76C33 66 38 60 46 54C40 56 31 60 25 59C19 58 15 52 19 46L33 29C37 24 41 20 45 18L48 9L55 18C68 22 77 35 77 52C77 62 73 70 71 76ZM22 88c0-8 5-12 12-12h32c7 0 12 4 12 12z"/><circle cx="37" cy="33" r="3.2" fill="#0a1240"/></svg>Gambit</span>
+  <span class="spacer"></span>
+  <button class="icon" id="flip" aria-label="Flip board" title="Flip board"><svg viewBox="0 0 24 24"><path d="M7 4v16M7 20l-3-3M7 20l3-3M17 20V4M17 4l-3 3M17 4l3 3"/></svg></button>
+  <button class="icon" id="sound" aria-label="Sound on" title="Sound"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path id="snd-wave" d="M16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/></svg></button>
+</header>
+
+<main>
+  <section class="stage" aria-label="Chess board">
+    <div class="status" id="status"><span class="pill" id="statusText">Loading…</span></div>
+    <div class="pbar" id="ptop"></div>
+    <div class="board" id="board">
+      <div class="grid" id="grid" aria-label="Board"></div>
+      <div class="promo" id="promo" hidden><div id="promoBtns"></div></div>
+      <div class="over-card" id="over" hidden>
+        <h2 id="overTitle"></h2>
+        <p id="overSub"></p>
+        <div class="row"><button class="btn primary" id="overMain">New game</button><button class="btn ghost" id="overReview">Review</button></div>
+      </div>
+    </div>
+    <div class="pbar" id="pbot"></div>
+  </section>
+
+  <aside class="panel">
+    <nav class="tabs" role="tablist" aria-label="Game mode">
+      <button role="tab" data-mode="online" aria-selected="true">Online</button>
+      <button role="tab" data-mode="ai" aria-selected="false">Computer</button>
+      <button role="tab" data-mode="local" aria-selected="false">Pass and play</button>
+    </nav>
+
+    <section id="p-online" class="stack">
+      <div id="lobby" class="stack">
+        <h2>Play a friend</h2>
+        <p class="note" id="onote">Loading…</p>
+        <div id="lobbyCtl" class="stack">
+          <label class="field"><span>Your name</span><input id="myName" maxlength="24" placeholder="So your opponent knows who you are" autocomplete="nickname"></label>
+          <div class="seg" id="ocolor" aria-label="Your colour">
+            <button data-c="w" aria-pressed="false">White</button>
+            <button data-c="r" aria-pressed="true">Random</button>
+            <button data-c="b" aria-pressed="false">Black</button>
+          </div>
+          <button class="btn primary" id="create">Create game</button>
+          <form class="join" id="joinForm" autocomplete="off">
+            <input id="joinCode" maxlength="8" placeholder="Have a code? Type it" aria-label="Game code">
+            <button class="btn" type="submit">Join</button>
+          </form>
+        </div>
+        <div><h3>Your games</h3><ul class="list" id="mineList"><li class="empty">None yet.</li></ul></div>
+      </div>
+
+      <div id="ingame" class="stack" hidden>
+        <div class="code"><span class="note">Game code</span><b id="gcode"></b></div>
+        <div class="row"><button class="btn" id="copyLink">Copy invite link</button><button class="btn" id="copyCode">Copy code</button></div>
+        <p class="note" id="gnote"></p>
+        <div class="offer" id="drawBox" hidden><span>Your opponent offers a draw</span><button class="btn primary" id="drawYes">Accept</button><button class="btn" id="drawNo">Decline</button></div>
+        <div class="row" id="liveCtl"><button class="btn" id="offerDraw">Offer draw</button><button class="btn" id="resign">Resign</button></div>
+        <div class="row" id="openCtl" hidden><button class="btn" id="cancelGame">Cancel game</button></div>
+        <div class="row" id="endCtl" hidden><button class="btn primary" id="rematch">Rematch</button></div>
+        <button class="btn ghost" id="leave">Back to lobby</button>
+      </div>
+    </section>
+
+    <section id="p-ai" class="stack" hidden>
+      <h2>Play the computer</h2>
+      <div><h3>Strength</h3>
+        <div class="seg" id="level">
+          <button data-l="1" aria-pressed="false">Casual</button>
+          <button data-l="2" aria-pressed="true">Club</button>
+          <button data-l="3" aria-pressed="false">Master</button>
+        </div></div>
+      <div><h3>You play</h3>
+        <div class="seg" id="aiColor">
+          <button data-c="w" aria-pressed="true">White</button>
+          <button data-c="r" aria-pressed="false">Random</button>
+          <button data-c="b" aria-pressed="false">Black</button>
+        </div></div>
+      <div class="row"><button class="btn primary" id="aiNew">New game</button><button class="btn" id="aiUndo">Take back</button><button class="btn" id="aiHint">Hint</button></div>
+    </section>
+
+    <section id="p-local" class="stack" hidden>
+      <h2>Pass and play</h2>
+      <p class="note">Two players, one screen. Take turns moving.</p>
+      <div class="seg" id="autoFlip"><button data-f="0" aria-pressed="true">Board stays</button><button data-f="1" aria-pressed="false">Board turns</button></div>
+      <div class="row"><button class="btn primary" id="localNew">New game</button><button class="btn" id="localUndo">Undo</button></div>
+    </section>
+
+    <div class="moves">
+      <div class="mhead">
+        <h3>Moves</h3>
+        <button class="nav" id="navFirst" aria-label="First move"><svg viewBox="0 0 24 24"><path d="M6 5v14M18 6l-7 6 7 6"/></svg></button>
+        <button class="nav" id="navPrev" aria-label="Previous move"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button>
+        <button class="nav" id="navNext" aria-label="Next move"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
+        <button class="nav" id="navLast" aria-label="Latest move"><svg viewBox="0 0 24 24"><path d="M18 5v14M6 6l7 6-7 6"/></svg></button>
+      </div>
+      <ol class="mlist" id="mlist"></ol>
+    </div>
+  </aside>
+</main>
+<footer>Drag a piece or tap it, then tap where it goes. Arrow keys step through the moves.</footer>
+<div class="toast" id="toast" role="status" hidden></div>
+
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="engine.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
